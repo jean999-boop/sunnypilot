@@ -147,7 +147,6 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
-    if is_e2e:
 
     # =========================================================================
     # --- COMBINED QUEBEC STOP SIGN & TRAFFIC LIGHT INTERSECTION LOGIC ---
@@ -157,42 +156,93 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     inject_quebec_candidate = False
 
     if sm.valid.get('modelV2', False):
-        model_data = sm['modelV2']
-        stop_sign_prob = getattr(model_data.meta, 'stopSignProb', 0.0)
-        brake_prediction = getattr(model_data.meta.disengagePredictions, 'brake', 0.0)
+      model_data = sm['modelV2']
+      stop_sign_prob = getattr(model_data.meta, 'stopSignProb', 0.0)
+      brake_prediction = getattr(model_data.meta.disengagePredictions, 'brake', 0.0)
 
-        # FIX: Corrected self.v_ego to the local scoped v_ego variable
-        is_stopped_or_creeping = v_ego < 0.2  # ~0.7 km/h
-        user_wants_to_go = sm['carState'].gasPressed
+      # FIX: Corrected self.v_ego to the local scoped v_ego variable
+      is_stopped_or_creeping = v_ego < 0.2  # ~0.7 km/h
+      user_wants_to_go = sm['carState'].gasPressed
 
-        # Unified Hold Check combining your context fields
-        has_stop_or_red_light = (stop_sign_prob > 0.35 or
-                                 getattr(self, 'stop_sign_detected', False) or
-                                 getattr(self, 'traffic_light_state', '') == 'RED')
+      # Unified Hold Check combining your context fields
+      has_stop_or_red_light = (stop_sign_prob > 0.35 or
+                               getattr(self, 'stop_sign_detected', False) or
+                               getattr(self, 'traffic_light_state', '') == 'RED')
 
-        # Only evaluate if the user isn't overriding with the gas pedal
-        if not user_wants_to_go:
-            # Priority 1: Latch and HOLD if already stopped at a valid intersection state
-            if is_stopped_or_creeping and has_stop_or_red_light:
-                quebec_intersection_accel = -1.5
-                quebec_should_stop = True
-                inject_quebec_candidate = True
+      # Only evaluate if the user isn't overriding with the gas pedal
+      if not user_wants_to_go:
+        # Priority 1: Latch and HOLD if already stopped at a valid intersection state
+        if is_stopped_or_creeping and has_stop_or_red_light:
+          quebec_intersection_accel = -1.5
+          quebec_should_stop = True
+          inject_quebec_candidate = True
 
-            # Priority 2: Heavy braking on aggressive approach
-            elif stop_sign_prob > 0.5 or brake_prediction > 0.4:
-                quebec_intersection_accel = -1.0
-                inject_quebec_candidate = True
+        # Priority 2: Heavy braking on aggressive approach
+        elif stop_sign_prob > 0.5 or brake_prediction > 0.4:
+          quebec_intersection_accel = -1.0
+          inject_quebec_candidate = True
 
-            # Priority 3: Gentle approach deceleration based on early map/state data
-            elif has_stop_or_red_light:
-                quebec_intersection_accel = -0.6
-                inject_quebec_candidate = True
+        # Priority 3: Gentle approach deceleration based on early map/state data
+        elif has_stop_or_red_light:
+          quebec_intersection_accel = -0.6
+          inject_quebec_candidate = True
 
     if inject_quebec_candidate and quebec_intersection_accel is not None:
-        candidates.append((quebec_intersection_accel, LongitudinalPlanSource.model, quebec_should_stop))
+      candidates.append((quebec_intersection_accel, LongitudinalPlanSource.model, quebec_should_stop))     
     # ==================================================================================================================================================
-      candidates.append((output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e))
 
+    if is_e2e:  
+      candidates.append((output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e))  
+                                   accel_coast, self.allow_throttle)
+    cruise_should_stop = should_stop(v_ego, self.a_cruise)
+
+    candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
+                  (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
+
+    quebec_intersection_accel = None
+    quebec_should_stop = False
+    inject_quebec_candidate = False
+
+    if sm.valid.get('modelV2', False):
+     
+      model_data = sm['modelV2']
+      stop_sign_prob = getattr(model_data.meta, 'stopSignProb', 0.0)
+      brake_prediction = getattr(model_data.meta.disengagePredictions, 'brake', 0.0)
+
+      # FIX: Corrected self.v_ego to the local scoped v_ego variable
+      is_stopped_or_creeping = v_ego < 0.2  # ~0.7 km/h
+      user_wants_to_go = sm['carState'].gasPressed
+
+      # Unified Hold Check combining your context fields
+      has_stop_or_red_light = (stop_sign_prob > 0.35 or
+                               getattr(self, 'stop_sign_detected', False) or
+                               getattr(self, 'traffic_light_state', '') == 'RED')
+
+      # Only evaluate if the user isn't overriding with the gas pedal
+      if not user_wants_to_go:
+        # Priority 1: Latch and HOLD if already stopped at a valid intersection state
+        if is_stopped_or_creeping and has_stop_or_red_light:
+          quebec_intersection_accel = -1.5
+          quebec_should_stop = True
+          inject_quebec_candidate = True
+
+        # Priority 2: Heavy braking on aggressive approach
+        elif stop_sign_prob > 0.5 or brake_prediction > 0.4:
+          quebec_intersection_accel = -1.0
+          inject_quebec_candidate = True
+
+        # Priority 3: Gentle approach deceleration based on early map/state data
+        elif has_stop_or_red_light:
+          quebec_intersection_accel = -0.6
+          inject_quebec_candidate = True
+
+    if inject_quebec_candidate and quebec_intersection_accel is not None:
+      candidates.append((quebec_intersection_accel, LongitudinalPlanSource.model, quebec_should_stop))     # ==================================================================================================================================================
+    # =========================================================================
+
+    if is_e2e:  
+      candidates.append((output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e))
+    
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])
     self.output_should_stop = any(should_stop for _, _, should_stop in candidates)
     self.output_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
