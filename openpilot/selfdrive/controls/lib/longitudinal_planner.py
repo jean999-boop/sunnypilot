@@ -147,7 +147,7 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
-    if is_e2e
+    if is_e2e:
 
     # =========================================================================
     # --- COMBINED QUEBEC STOP SIGN & TRAFFIC LIGHT INTERSECTION LOGIC ---
