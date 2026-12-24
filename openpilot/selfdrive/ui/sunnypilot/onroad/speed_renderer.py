@@ -11,7 +11,7 @@ from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
-from openpilot.selfdrive.ui.onroad.hud_renderer import FONT_SIZES, COLO
+from openpilot.selfdrive.ui.onroad.hud_renderer import FONT_SIZES, COLORS
 
 # =========================================================================
 # VEHICLE SPEEDOMETER DISPLAY: Draws current driving speed (km/h) only
