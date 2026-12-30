@@ -1,3 +1,4 @@
+import time
 import pyray as rl
 from dataclasses import dataclass
 from openpilot.common.constants import CV
@@ -178,23 +179,20 @@ class HudRenderer(Widget):
     unit_text_size = measure_text_cached(self._font_medium, unit_text, FONT_SIZES.speed_unit)
     unit_pos = rl.Vector2(rect.x + rect.width / 2 - unit_text_size.x / 2, 290 - unit_text_size.y / 2)
     rl.draw_text_ex(self._font_medium, unit_text, unit_pos, FONT_SIZES.speed_unit, 0, COLORS.WHITE_TRANSLUCENT)
-
-   # --- My CUSTOM BRAND DISPLAY (NOT IN PARK) ---
+  
+    # --- CUSTOM BRAND DISPLAY (SCROLLING SUN-YELLOW IN PARK ONLY) ---
     try:
       sm_hud = ui_state.sm
       if sm_hud and sm_hud.valid.get('carState', False):
         car_state = sm_hud['carState']
-        gear = getattr(car_state, 'gearShifter', '')
-        gear_str = str(gear).lower()
-        if gear_str not in ('park', 'p', ''):
-          unit_label = "km/h" if ui_state.is_metric else "mph"
-          hud_label = f"{round(self.speed)} {unit_label}"
-          text_x = rect.x + rect.width - 430
-          text_y = 160
-
-          rl.draw_text_ex(self._font_bold, hud_label,
-                          rl.Vector2(text_x, text_y),
-                          44, 0, rl.Color(255, 215, 0, 235))
+        gear_str = str(getattr(car_state, 'gearShifter', '')).lower()
+        if gear_str in ('park', 'p'):
+          brand_text = "sunnypilotboop"
+          scroll_span = int(rect.width) + 420
+          scroll_x = rect.x + rect.width - (int(time.monotonic() * 120) % scroll_span)
+          rl.draw_text_ex(self._font_bold, brand_text,
+                          rl.Vector2(scroll_x, 160),
+                          44, 0, rl.Color(255, 223, 0, 245))
     except Exception:
       pass
     # --------------------------------------------
