@@ -169,30 +169,43 @@ class HudRenderer(Widget):
     )
 
   def _draw_current_speed(self, rect: rl.Rectangle) -> None:
-    """Draw the current vehicle speed and unit."""
-    speed_text = str(round(self.speed))
-    speed_text_size = measure_text_cached(self._font_bold, speed_text, FONT_SIZES.current_speed)
-    speed_pos = rl.Vector2(rect.x + rect.width / 2 - speed_text_size.x / 2, 180 - speed_text_size.y / 2)
-    rl.draw_text_ex(self._font_bold, speed_text, speed_pos, FONT_SIZES.current_speed, 0, COLORS.WHITE)
-
-    unit_text = tr("km/h") if ui_state.is_metric else tr("mph")
-    unit_text_size = measure_text_cached(self._font_medium, unit_text, FONT_SIZES.speed_unit)
-    unit_pos = rl.Vector2(rect.x + rect.width / 2 - unit_text_size.x / 2, 290 - unit_text_size.y / 2)
-    rl.draw_text_ex(self._font_medium, unit_text, unit_pos, FONT_SIZES.speed_unit, 0, COLORS.WHITE_TRANSLUCENT)
-  
-    # --- CUSTOM BRAND DISPLAY (SCROLLING SUN-YELLOW IN PARK ONLY) ---
+    """Draw the scrolling Park banner or the Drive speed indicator."""
+    gear_str = ""
     try:
       sm_hud = ui_state.sm
       if sm_hud and sm_hud.valid.get('carState', False):
         car_state = sm_hud['carState']
         gear_str = str(getattr(car_state, 'gearShifter', '')).lower()
-        if gear_str in ('park', 'p'):
-          brand_text = "sunnypilotboop"
-          scroll_span = int(rect.width) + 420
-          scroll_x = rect.x + rect.width - (int(time.monotonic() * 120) % scroll_span)
-          rl.draw_text_ex(self._font_bold, brand_text,
-                          rl.Vector2(scroll_x, 160),
-                          44, 0, rl.Color(255, 223, 0, 245))
     except Exception:
-      pass
+      gear_str = ""
+
+    # --- CUSTOM BRAND DISPLAY (SCROLLING SUN-YELLOW IN PARK ONLY) ---
+    if gear_str in ('park', 'p'):
+      try:
+        brand_text = "sunnypilotboop"
+        scroll_span = int(rect.width) + 420
+        scroll_x = rect.x + rect.width - (int(time.monotonic() * 120) % scroll_span)
+        rl.draw_text_ex(
+          self._font_bold,
+          brand_text,
+          rl.Vector2(scroll_x, 160),
+          44,
+          0,
+          rl.Color(255, 223, 0, 245),
+        )
+      except Exception:
+        pass
+      return
     # --------------------------------------------
+
+    # visible speed indicator in drive
+    if gear_str in ('drive', 'd'):
+      speed_text = str(round(self.speed))
+      speed_text_size = measure_text_cached(self._font_bold, speed_text, FONT_SIZES.current_speed)
+      speed_pos = rl.Vector2(rect.x + rect.width / 2 - speed_text_size.x / 2, 180 - speed_text_size.y / 2)
+      rl.draw_text_ex(self._font_bold, speed_text, speed_pos, FONT_SIZES.current_speed, 0, COLORS.WHITE)
+
+      unit_text = tr("km/h") if ui_state.is_metric else tr("mph")
+      unit_text_size = measure_text_cached(self._font_medium, unit_text, FONT_SIZES.speed_unit)
+      unit_pos = rl.Vector2(rect.x + rect.width / 2 - unit_text_size.x / 2, 290 - unit_text_size.y / 2)
+      rl.draw_text_ex(self._font_medium, unit_text, unit_pos, FONT_SIZES.speed_unit, 0, COLORS.WHITE_TRANSLUCENT)
